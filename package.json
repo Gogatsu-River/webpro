@@ -1,0 +1,12 @@
+{
+  "name": "three-web-systems",
+  "version": "1.0.0",
+  "description": "マジカルミライ・外房線・タスク管理システム",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
