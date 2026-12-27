@@ -5,6 +5,7 @@
 
 const express = require("express");
 const path = require("path");
+const fs = require("fs");
 const app = express();
 const PORT = 8080;
 
@@ -12,27 +13,43 @@ const PORT = 8080;
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
-// データはサーバー側の変数に保存する（再起動すると初期状態に戻る）。
-const magicalMirai = Array.from({ length: 15 }, (_, i) => ({
-  year: 2013 + i,
-  themeSong: null,
-  grandPrix: null,
-  setlist: [],
-  note: "楽曲情報・YouTube URLは確認後に登録してください。"
-}));
+// JSONファイルの場所を指定する
+const magicalFile = path.join(
+  __dirname,
+  "data",
+  "magical.json"
+);
 
-const sotoboStations = [
-  "千葉", "本千葉", "蘇我", "鎌取", "誉田", "土気", "大網",
-  "永田", "本納", "新茂原", "茂原", "八積", "上総一ノ宮",
-  "東浪見", "太東", "長者町", "三門", "大原", "浪花", "御宿",
-  "勝浦", "鵜原", "上総興津", "行川アイランド", "安房小湊",
-  "安房天津", "安房鴨川"
-].map((name, i) => ({
-  id: i + 1,
-  number: `外${String(i + 1).padStart(2, "0")}`,
-  name,
-  timetable: { weekdays: [], holidays: [] }
-}));
+const sotoboFile = path.join(
+  __dirname,
+  "data",
+  "sotobo.json"
+);
+
+// JSONファイルを読み込む関数
+function loadJson(filePath) {
+
+  // ファイルの内容を文字列として取得する
+  const jsonText = fs.readFileSync(filePath, "utf8");
+
+  // JSON形式をJavaScriptのデータに変換する
+  return JSON.parse(jsonText);
+}
+
+// JSONファイルに保存する関数
+function saveJson(filePath, data) {
+
+  // JavaScriptのデータをJSON形式に変換する
+  const jsonText = JSON.stringify(data, null, 2);
+
+  // JSONファイルに書き込む
+  fs.writeFileSync(filePath, jsonText, "utf8");
+}
+
+// JSONファイルからデータを取得する
+let magicalMirai = loadJson(magicalFile);
+let sotoboStations = loadJson(sotoboFile);
+
 
 let tasks = [];
 let nextTaskId = 1;
@@ -62,20 +79,34 @@ app.post("/api/magical-mirai", (req, res) => {
   };
   magicalMirai.push(item);
   magicalMirai.sort((a, b) => a.year - b.year);
+
+  // JSONファイルに保存する
+  saveJson(magicalFile, magicalMirai);
+
   res.status(201).json(item);
 });
+
 app.put("/api/magical-mirai/:year", (req, res) => {
   const item = magicalMirai.find(x => x.year === Number(req.params.year));
   if (!item) return sendNotFound(res);
   if ("themeSong" in req.body) item.themeSong = req.body.themeSong;
   if ("grandPrix" in req.body) item.grandPrix = req.body.grandPrix;
   if (Array.isArray(req.body.setlist)) item.setlist = req.body.setlist;
+
+  // JSONファイルに保存する
+  saveJson(magicalFile, magicalMirai);
+
   res.json(item);
 });
+
 app.delete("/api/magical-mirai/:year", (req, res) => {
   const index = magicalMirai.findIndex(x => x.year === Number(req.params.year));
   if (index < 0) return sendNotFound(res);
   const removed = magicalMirai.splice(index, 1)[0];
+
+  // JSONファイルに保存する
+  saveJson(magicalFile, magicalMirai);
+
   res.json(removed);
 });
 
@@ -95,6 +126,10 @@ app.post("/api/sotobo", (req, res) => {
     timetable: req.body.timetable || { weekdays: [], holidays: [] }
   };
   sotoboStations.push(item);
+
+  // JSONファイルに保存する
+  saveJson(sotoboFile, sotoboStations)
+
   res.status(201).json(item);
 });
 app.put("/api/sotobo/:id", (req, res) => {
@@ -103,12 +138,21 @@ app.put("/api/sotobo/:id", (req, res) => {
   if (typeof req.body.name === "string") item.name = req.body.name;
   if (typeof req.body.number === "string") item.number = req.body.number;
   if (req.body.timetable) item.timetable = req.body.timetable;
+
+  // JSONファイルに保存する
+  saveJson(sotoboFile, sotoboStations)
+
   res.json(item);
 });
+
 app.delete("/api/sotobo/:id", (req, res) => {
   const index = sotoboStations.findIndex(x => x.id === Number(req.params.id));
   if (index < 0) return sendNotFound(res);
   res.json(sotoboStations.splice(index, 1)[0]);
+
+  // JSONファイルに保存する
+  saveJson(sotoboFile, sotoboStations)
+  
 });
 
 // 3. タスクのデータを扱うAPI

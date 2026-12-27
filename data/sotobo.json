@@ -1,0 +1,21 @@
+[
+  {
+    "id": 4,
+    "number": "駅番号",
+    "name": "鎌取",
+    "timetable": {
+      "weekdays": [
+        {
+          "time": "06:30",
+          "destination": "千葉"
+        }
+      ],
+      "holidays": [
+        {
+          "time": "06:45",
+          "destination": "千葉"
+        }
+      ]
+    }
+  }
+]
