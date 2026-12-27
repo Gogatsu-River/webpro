@@ -148,10 +148,12 @@ app.put("/api/sotobo/:id", (req, res) => {
 app.delete("/api/sotobo/:id", (req, res) => {
   const index = sotoboStations.findIndex(x => x.id === Number(req.params.id));
   if (index < 0) return sendNotFound(res);
-  res.json(sotoboStations.splice(index, 1)[0]);
-
+  
   // JSONファイルに保存する
   saveJson(sotoboFile, sotoboStations)
+  
+  res.json(sotoboStations.splice(index, 1)[0]);
+
   
 });
 
